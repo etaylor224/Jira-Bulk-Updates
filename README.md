@@ -1,105 +1,165 @@
-Jira Bulk Updates
+# Jira Bulk Updates
 
-A Python command-line utility for performing bulk status updates on Jira issues using Jira Query Language (JQL).
+A Python command-line utility for performing bulk status updates and
+adding comments to Jira issues using Jira Query Language (JQL).
 
-This tool allows you to search for Jira issues, update their statuses, and add comments across multiple issues in a single operation. It also includes search-only and dry-run modes to help verify changes before applying them.
+Jira Bulk Updates allows you to search for multiple issues, review the
+results, and apply status transitions and comments across all matching
+issues in a single operation.
 
-Features
-Bulk Status Updates: Update the status of multiple Jira issues using a single JQL query.
-Bulk Comments: Add a comment to every issue included in the search results.
-JQL Support: Target specific issues using Jira Query Language.
-Search-Only Mode: Retrieve and display matching issues without making changes.
-Dry-Run Mode: Preview intended updates before executing them.
-Confirmation Prompt: Review and approve bulk updates before they are applied.
-Configurable Result Limit: Control how many Jira issues are retrieved.
-Logging: Display execution details, discovered issues, and update progress.
-Requirements
-Python 3.8+
-Access to a Jira instance
-Valid Jira credentials
-Permissions to search issues, transition issues, and add comments
-Installation
-1. Clone the Repository
-bash
+The utility includes search-only and dry-run modes to help verify
+changes before modifying Jira issues.
+
+## Features
+
+-   **Bulk Status Updates:** Transition multiple Jira issues to a
+    specified status.
+-   **Bulk Comments:** Add the same comment to every issue returned by a
+    JQL query.
+-   **JQL Support:** Target issues using Jira Query Language.
+-   **Search-Only Mode:** Retrieve and display matching issues without
+    modifying them.
+-   **Dry-Run Mode:** Preview intended updates before execution.
+-   **Confirmation Prompt:** Review and approve bulk changes before they
+    are applied.
+-   **Configurable Result Limit:** Control the maximum number of issues
+    retrieved.
+-   **Logging:** Display discovered issues, execution details, and
+    update progress.
+
+## Requirements
+
+-   Python 3.8 or newer
+-   Access to a Jira instance
+-   Valid Jira credentials
+-   Jira permissions to search issues, transition issues, and add
+    comments
+-   Atlassian Python API
+
+## Installation
+
+### 1. Clone the Repository
+
+``` bash
 git clone https://github.com/etaylor224/Jira-Bulk-Updates.git
+```
 
-2. Navigate to the Project Directory
-bash
+### 2. Navigate to the Project Directory
+
+``` bash
 cd Jira-Bulk-Updates
+```
 
-3. Install Dependencies
+### 3. Install Dependencies
 
-Install the required Python packages:
-
-bash
+``` bash
 pip install -r requirements.txt
+```
 
+The project currently uses:
 
-The project uses:
-
+``` text
 atlassian-python-api~=5.0.5
-Configuration
+```
 
-Before running the script, configure your Jira instance URL.
+## Configuration
 
-Open bulkupdate.py and locate the Jira connection:
+Before running the utility, configure the Jira instance URL.
 
-python
+Open `bulkupdate.py` and locate the Jira connection:
+
+``` python
 jira = Jira(url="JIRA-URL", username=args.username, password=args.passw)
+```
 
+Replace `JIRA-URL` with your Jira instance URL. For example:
 
-Replace JIRA-URL with your Jira instance URL.
-
-For example:
-
-python
+``` python
 jira = Jira(
     url="https://your-company.atlassian.net",
     username=args.username,
     password=args.passw
 )
+```
 
+### Authentication
 
-Authentication: The script currently accepts a username and password through command-line arguments. For Jira Cloud, use an API token where appropriate instead of your account password.
+Credentials are supplied through command-line arguments:
 
-Usage
+-   `--username`: Jira username or account email.
+-   `--passw`: Jira password or API token.
 
-The script is executed from the command line.
+For Jira Cloud, use an API token where appropriate instead of your
+account password.
 
-bash
+**Security note:** Avoid storing credentials in source control or
+exposing them through shared command history.
+
+## Usage
+
+Run the utility from the command line:
+
+``` bash
 python bulkupdate.py [arguments]
+```
 
-Command-Line Arguments
-Argument	Description	Required
--u, --username	Jira username or account email	Yes
--p, --passw	Jira password or API token	Yes
--j, --jql	Jira JQL search query	Yes
--l, --limit	Maximum number of issues to retrieve (default: 50)	No
--s, --status	Target Jira status name	Required unless using search-only
--c, --comment	Comment to add to each issue	Required unless using search-only
---search-only	Search and display issues without updating them	No
---dry-run	Preview updates without making changes	No
---yes	Skip the confirmation prompt	No
-Examples
-1. Search for Jira Issues
+### Command-Line Arguments
 
-Find issues matching a JQL query without making any changes:
+  -----------------------------------------------------------------------
+  Argument                Description             Required
+  ----------------------- ----------------------- -----------------------
+  `-u`, `--username`      Jira username or        Yes
+                          account email           
 
-bash
+  `-p`, `--passw`         Jira password or API    Yes
+                          token                   
+
+  `-j`, `--jql`           Jira JQL search query   Yes
+
+  `-l`, `--limit`         Maximum number of       No
+                          issues to retrieve      
+                          (default: 50)           
+
+  `-s`, `--status`        Target Jira status name Required unless using
+                                                  search-only
+
+  `-c`, `--comment`       Comment to add to each  Required unless using
+                          issue                   search-only
+
+  `--search-only`         Search and display      No
+                          issues without updating 
+                          them                    
+
+  `--dry-run`             Preview intended        No
+                          updates without making  
+                          changes                 
+
+  `--yes`                 Skip the confirmation   No
+                          prompt                  
+  -----------------------------------------------------------------------
+
+### Examples
+
+#### 1. Search for Jira Issues
+
+Find issues matching a JQL query without making changes:
+
+``` bash
 python bulkupdate.py \
     -u "user@example.com" \
     -p "YOUR_API_TOKEN" \
     -j "project = ABC AND status = 'In Progress'" \
     --search-only
+```
 
+The utility connects to Jira, executes the JQL query, displays matching
+issue keys, and exits without modifying issues.
 
-The script will display the matching issue keys and exit without modifying any issues.
-
-2. Preview Bulk Updates
+#### 2. Preview Bulk Updates
 
 Use dry-run mode to see which issues would be updated:
 
-bash
+``` bash
 python bulkupdate.py \
     -u "user@example.com" \
     -p "YOUR_API_TOKEN" \
@@ -107,38 +167,38 @@ python bulkupdate.py \
     -s "On Hold" \
     -c "Moving this issue to On Hold." \
     --dry-run
+```
 
+The utility displays the intended status transition and comment for each
+matching issue. No Jira changes are made in dry-run mode.
 
-No Jira changes are made when using this option.
-
-3. Perform Bulk Status Updates
+#### 3. Perform Bulk Status Updates
 
 Update all matching issues and add a comment to each:
 
-bash
+``` bash
 python bulkupdate.py \
     -u "user@example.com" \
     -p "YOUR_API_TOKEN" \
     -j "project = ABC AND status = 'In Progress'" \
     -s "On Hold" \
     -c "Moving this issue to On Hold."
+```
 
+Before executing the updates, the utility prompts for confirmation:
 
-Before executing the updates, the script prompts for confirmation:
-
-text
+``` text
 Proceed with bulk updates? Y/N [y]:
+```
 
+-   Enter `y` or press Enter to proceed.
+-   Enter `n` to cancel.
 
-Enter y or press Enter to proceed.
+#### 4. Update Without Confirmation
 
-Enter n to cancel.
+Use `--yes` to skip the confirmation prompt:
 
-4. Update Without Confirmation
-
-If you have already verified your query and want to skip the confirmation prompt:
-
-bash
+``` bash
 python bulkupdate.py \
     -u "user@example.com" \
     -p "YOUR_API_TOKEN" \
@@ -146,12 +206,17 @@ python bulkupdate.py \
     -s "On Hold" \
     -c "Bulk update completed." \
     --yes
+```
 
-5. Specify a Custom Issue Limit
+**Warning:** This immediately executes the updates without requesting
+confirmation.
 
-By default, the script retrieves up to 50 issues. You can increase or decrease this limit:
+#### 5. Specify a Custom Issue Limit
 
-bash
+By default, the utility retrieves up to 50 issues. Use `-l` or `--limit`
+to change the result limit:
+
+``` bash
 python bulkupdate.py \
     -u "user@example.com" \
     -p "YOUR_API_TOKEN" \
@@ -159,91 +224,149 @@ python bulkupdate.py \
     -s "On Hold" \
     -c "Moving to On Hold." \
     -l 100
+```
 
-JQL Examples
+The limit must be greater than zero.
 
-The script supports standard Jira Query Language queries.
+## JQL Examples
 
-Objective	JQL Query
-Find all open issues in a project	project = ABC AND status = Open
-Find issues assigned to a user	assignee = "username"
-Find unresolved issues	resolution = Unresolved
-Find issues with a specific priority	priority = High
-Find issues updated in the last 7 days	updated >= -7d
-Find issues in a specific status	status = "In Progress"
+The utility supports standard Jira Query Language queries.
 
-Note: When passing JQL through the command line, wrap the entire query in double quotes. Use single quotes inside the query when specifying text values.
+  -----------------------------------------------------------------------
+  Objective                           JQL Query
+  ----------------------------------- -----------------------------------
+  Find all open issues in a project   `project = ABC AND status = Open`
 
-How It Works
+  Find issues assigned to a user      `assignee = "username"`
 
-The script follows this general workflow:
+  Find unresolved issues              `resolution = Unresolved`
 
-Accepts Jira credentials and a JQL query through command-line arguments.
-Connects to the configured Jira instance.
-Executes the JQL query and retrieves matching issues.
-Displays the issue keys returned by Jira.
-Checks whether search-only or dry-run mode is enabled.
-Requests confirmation unless the --yes argument is supplied.
-Updates each matching issue to the requested status.
-Adds the specified comment to each issue.
-Logs the results of the operation.
-Safety Considerations
+  Find issues with a specific         `priority = High`
+  priority                            
 
-Bulk updates can affect a large number of Jira issues. Before executing an update:
+  Find issues updated in the last 7   `updated >= -7d`
+  days                                
 
-Run the query with --search-only to verify the matching issues.
-Use --dry-run to preview the intended changes.
-Verify the target status matches a valid Jira workflow transition.
-Start with a smaller issue limit when testing.
-Ensure your Jira account has the necessary permissions.
-Avoid sharing credentials or API tokens in command history or source control.
+  Find issues in a specific status    `status = "In Progress"`
+  -----------------------------------------------------------------------
 
-Important: The --yes option skips confirmation. Use it only when you have verified the JQL query and intended changes.
+**Note:** Wrap the entire JQL query in double quotes when passing it
+through the command line. Use single quotes inside the query when
+specifying text values.
 
-Project Structure
-text
-Jira-Bulk-Updates/
-│
-├── bulkupdate.py       # Main bulk update script
-├── requirements.txt    # Python dependencies
-└── README.md           # Project documentation
+## How It Works
 
-Logging
+The utility follows this workflow:
 
-The script uses Python's built-in logging module to provide execution details.
+1.  Accepts Jira credentials and a JQL query through command-line
+    arguments.
+2.  Connects to the configured Jira instance.
+3.  Executes the JQL query and retrieves matching issues.
+4.  Displays the issue keys returned by Jira.
+5.  Checks whether search-only or dry-run mode is enabled.
+6.  Requests confirmation unless `--yes` is supplied.
+7.  Iterates through the matching issues.
+8.  Transitions each issue to the requested status.
+9.  Adds the specified comment to each issue.
+10. Logs the results of the operation.
 
-Example log output:
+### Execution Modes
 
-text
+  Mode              Searches Jira   Updates Status   Adds Comments
+  ----------------- --------------- ---------------- ---------------
+  Standard          Yes             Yes              Yes
+  `--search-only`   Yes             No               No
+  `--dry-run`       Yes             No               No
+  `--yes`           Yes             Yes              Yes
+
+## Logging
+
+The utility uses Python's built-in `logging` module to provide execution
+details.
+
+Example output:
+
+``` text
 2026-12-03 10:00:00 [INFO] - Running JQL query: project = ABC
 2026-12-03 10:00:01 [INFO] - Found 3 issues (search limit: 50)
 2026-12-03 10:00:01 [INFO] - Found issue: ABC-101
 2026-12-03 10:00:01 [INFO] - Found issue: ABC-102
 2026-12-03 10:00:01 [INFO] - Found issue: ABC-103
 2026-12-03 10:00:05 [INFO] - Bulk update complete. Updated 3 issues.
+```
 
-Troubleshooting
-Issue	Possible Solution
-Authentication failure	Verify your Jira username and API token.
-Connection failure	Verify the Jira instance URL and network connectivity.
-No issues returned	Review your JQL query and project permissions.
-Invalid status transition	Verify that the requested status is available through the issue's workflow.
-Permission errors	Ensure your account can transition issues and add comments.
-Missing required arguments	Supply --status and --comment unless using --search-only.
-Dependencies
-Python
-Atlassian Python API
-Jira Query Language (JQL)
-Contributing
+## Safety Considerations
+
+Bulk updates can affect a large number of Jira issues. Before executing
+an update:
+
+1.  Run the query with `--search-only` to verify the matching issues.
+2.  Use `--dry-run` to preview the intended changes.
+3.  Verify that the target status is available through the issue's Jira
+    workflow.
+4.  Start with a smaller issue limit when testing.
+5.  Ensure your Jira account has the necessary permissions.
+6.  Avoid sharing credentials or API tokens in command history or source
+    control.
+
+**Important:** The `--yes` option skips confirmation. Use it only after
+verifying the JQL query and intended changes.
+
+## Troubleshooting
+
+  -----------------------------------------------------------------------
+  Issue                               Possible Solution
+  ----------------------------------- -----------------------------------
+  Authentication failure              Verify your Jira username and API
+                                      token.
+
+  Connection failure                  Verify the Jira instance URL and
+                                      network connectivity.
+
+  No issues returned                  Review your JQL query and project
+                                      permissions.
+
+  Invalid status transition           Verify that the requested status is
+                                      available through the issue's
+                                      workflow.
+
+  Permission errors                   Ensure your account can transition
+                                      issues and add comments.
+
+  Missing required arguments          Supply `--status` and `--comment`
+                                      unless using `--search-only`.
+  -----------------------------------------------------------------------
+
+## Project Structure
+
+``` text
+Jira-Bulk-Updates/
+├── bulkupdate.py       # Main bulk update script
+├── requirements.txt    # Python dependencies
+└── README.md           # Project documentation
+```
+
+## Dependencies
+
+-   Python
+-   [Atlassian Python API](https://atlassian-python-api.readthedocs.io/)
+-   Jira Query Language (JQL)
+
+## Contributing
 
 Contributions, suggestions, and bug reports are welcome.
 
-Fork the repository.
-Create a feature branch.
-Commit your changes.
-Submit a pull request.
-License
+1.  Fork the repository.
+2.  Create a feature branch.
+3.  Commit your changes.
+4.  Submit a pull request.
 
-No license is currently specified in this repository. Please contact the repository owner regarding usage, modification, and redistribution permissions.
+## License
 
-Repository: https://github.com/etaylor224/Jira-Bulk-Updates
+No license is currently specified in this repository. Please contact the
+repository owner regarding usage, modification, and redistribution
+permissions.
+
+## Repository
+
+<https://github.com/etaylor224/Jira-Bulk-Updates>
