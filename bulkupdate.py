@@ -17,21 +17,6 @@ def parse_keys(raw_keys):
     return list(dict.fromkeys(keys))
 
 
-def get_issues_by_key(jira, keys):
-    """Look up each key. Returns (issues found, keys that failed)."""
-    issues = []
-    failed = []
-
-    for key in keys:
-        try:
-            issues.append(jira.get_issue(key, fields="summary,status"))
-        except HTTPError as e:
-            logger.error(f"Could not retrieve {key}: {e}")
-            failed.append(key)
-
-    return issues, failed
-
-
 def dry_run(jira, issue_list, status, comment):
     """Check each issue can move to the status. Returns the keys that can't."""
     failed = []
@@ -166,31 +151,38 @@ def main():
 
     jira = Jira(url="JIRA-URL", username=args.username, password=args.passw)
 
+    issues = []
+    failed = []
+
     if keys:
         logger.info(f"Looking up {len(keys)} issue keys")
 
-        issue_list, failed_keys = get_issues_by_key(jira, keys)
+        for key in keys:
+            try:
+                issues.append(jira.get_issue(key, fields="summary,status"))
+            except HTTPError as e:
+                logger.error(f"Could not retrieve {key}: {e}")
+                failed.append(key)
 
-        logger.info(f"Found {len(issue_list)} of {len(keys)} issues")
+        logger.info(f"Found {len(issues)} of {len(keys)} issues")
     else:
         logger.info(f"Running JQL query: {args.jql}")
 
-        issue_list = jira.jql(args.jql, limit=args.limit)["issues"]
-        failed_keys = []
+        issues = jira.jql(args.jql, limit=args.limit)["issues"]
 
         logger.info(
-            f"Found {len(issue_list)} issues "
+            f"Found {len(issues)} issues "
             f"(search limit: {args.limit})"
         )
 
-    for issue in issue_list:
+    for issue in issues:
         logger.info(f"Found issue: {issue['key']}")
 
     # Stop before changing anything if any key was mistyped or inaccessible
-    if failed_keys:
+    if failed:
         logger.error(
             f"No issues were updated. Fix or remove these keys and re-run: "
-            f"{', '.join(failed_keys)}"
+            f"{', '.join(failed)}"
         )
         raise SystemExit(1)
 
@@ -201,10 +193,10 @@ def main():
     if args.dry_run:
         logger.info("DRY RUN: No changes will be made.")
 
-        failed = dry_run(jira, issue_list, args.status, args.comment)
+        failed = dry_run(jira, issues, args.status, args.comment)
 
         logger.info(
-            f"Dry run complete. {len(issue_list) - len(failed)} would be updated, "
+            f"Dry run complete. {len(issues) - len(failed)} would be updated, "
             f"{len(failed)} would fail."
         )
 
@@ -223,10 +215,10 @@ def main():
             logger.info("Bulk update cancelled.")
             return
 
-    failed = update_issues(jira, issue_list, args.status, args.comment)
+    failed = update_issues(jira, issues, args.status, args.comment)
 
     logger.info(
-        f"Bulk update complete. Updated {len(issue_list) - len(failed)} issues, "
+        f"Bulk update complete. Updated {len(issues) - len(failed)} issues, "
         f"{len(failed)} failed."
     )
 
