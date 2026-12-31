@@ -2,6 +2,7 @@ from atlassian import Jira
 from requests.exceptions import HTTPError, RequestException
 import logging
 import argparse
+import csv
 
 
 logging.basicConfig(
@@ -15,6 +16,28 @@ def parse_keys(raw_keys):
     """Accept space and/or comma separated keys; uppercase and de-duplicate them."""
     keys = " ".join(raw_keys).replace(",", " ").upper().split()
     return list(dict.fromkeys(keys))
+
+
+def read_keys_from_csv(path):
+    """Read the issue keys from the 'Issue key' column of a Jira CSV export."""
+    # utf-8-sig handles the invisible marker Excel adds when it re-saves a CSV
+    with open(path, newline="", encoding="utf-8-sig") as f:
+        header_line = f.readline()
+        f.seek(0)
+
+        # Jira lets you choose the delimiter when exporting
+        delimiter = max(",;|^\t", key=header_line.count)
+        reader = csv.reader(f, delimiter=delimiter)
+        header = [name.strip().lower() for name in next(reader, [])]
+
+        for name in ("issue key", "key"):
+            if name in header:
+                column = header.index(name)
+                break
+        else:
+            raise ValueError("no 'Issue key' column found in the header row")
+
+        return parse_keys(row[column] for row in reader if len(row) > column)
 
 
 def dry_run(jira, issue_list, status, comment):
@@ -85,7 +108,7 @@ def main():
     parser.add_argument("-p", "--passw", required=True, help="Jira Password. Wrap this in double quotes")
     #pass with double quotes "
 
-    # Exactly one of --jql or --keys must be given
+    # Exactly one of --jql, --keys or --file must be given
     source = parser.add_mutually_exclusive_group(required=True)
 
     source.add_argument(
@@ -100,11 +123,16 @@ def main():
         metavar="KEY",
         help="Jira issue keys to act on instead of a JQL query, separated by spaces or commas (e.g. ABC-1 ABC-2 or ABC-1,ABC-2)")
 
+    source.add_argument(
+        "-f", "--file",
+        metavar="PATH",
+        help="Path to a Jira CSV export. Acts on every issue in its 'Issue key' column. Wrap the path in double quotes if it contains spaces")
+
     parser.add_argument(
         "-l", "--limit",
         type=int,
         default=50,
-        help="Maximum number of Jira issues to retrieve with --jql. Ignored with --keys. Default: 50.")
+        help="Maximum number of Jira issues to retrieve with --jql. Ignored with --keys and --file. Default: 50.")
 
     parser.add_argument(
         "-s", "--status",
@@ -138,6 +166,15 @@ def main():
 
     if keys is not None and not keys:
         parser.error("--keys must contain at least one issue key.")
+
+    if args.file is not None:
+        try:
+            keys = read_keys_from_csv(args.file)
+        except (OSError, ValueError, csv.Error) as e:
+            parser.error(f"could not read --file '{args.file}': {e}")
+
+        if not keys:
+            parser.error(f"--file '{args.file}' contains no issue keys.")
 
     if args.jql is not None and not args.jql.strip():
         parser.error("--jql must not be empty.")
